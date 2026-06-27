@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Street Racer 2D - Synthwave Arcade</title>
+    <!-- Import Google Fonts for Retro gaming and UI aesthetics -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <div class="arcade-cabinet">
+        <!-- Scanline overlay for that retro CRT monitor feel -->
+        <div class="crt-overlay"></div>
+        <div class="glow-vignette"></div>
+
+        <!-- AUTH SCREEN (Login/Register) -->
+        <div id="auth-screen" class="screen active">
+            <div class="brand-header">
+                <h1 class="neon-title" data-text="STREET RACER">STREET RACER</h1>
+                <h2 class="neon-subtitle">2D SYNTHWAVE</h2>
+            </div>
+            
+            <div class="glass-panel auth-container">
+                <div class="auth-tabs">
+                    <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">LOGIN</button>
+                    <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">REGISTER</button>
+                </div>
+                
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+                    <div class="input-group">
+                        <label for="auth-username">PILOT CALLSIGN</label>
+                        <input type="text" id="auth-username" required placeholder="ENTER USERNAME" autocomplete="username" minlength="3">
+                    </div>
+                    <div class="input-group">
+                        <label for="auth-password">ENCRYPTED KEY</label>
+                        <input type="password" id="auth-password" required placeholder="ENTER PASSWORD" autocomplete="current-password" minlength="4">
+                    </div>
+                    <div id="auth-error" class="error-msg"></div>
+                    <button type="submit" id="auth-submit-btn" class="neon-btn pulse">INITIALIZE SYSTEM</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- MAIN MENU SCREEN -->
+        <div id="menu-screen" class="screen">
+            <div class="brand-header mini">
+                <h1 class="neon-title-mini">STREET RACER 2D</h1>
+                <div class="user-greeting">WELCOME BACK, <span id="menu-username" class="cyan-text">PILOT</span></div>
+            </div>
+
+            <div class="menu-container">
+                <!-- User Stats Overview Card -->
+                <div class="glass-panel stats-summary-card">
+                    <div class="stat-item-summary">
+                        <span class="label">CREDITS:</span>
+                        <span id="summary-coins" class="value yellow-text">0 ¢</span>
+                    </div>
+                    <div class="stat-item-summary">
+                        <span class="label">PERSONAL RECORD:</span>
+                        <span id="summary-highscore" class="value pink-text">0 PTS</span>
+                    </div>
+                    <div class="stat-item-summary">
+                        <span class="label">ACTIVE VEHICLE:</span>
+                        <span id="summary-car" class="value cyan-text">NEON CRUISER</span>
+                    </div>
+                </div>
+
+                <div class="menu-buttons">
+                    <button class="menu-btn play-btn neon-btn cyan" onclick="startGameSession()">
+                        <span class="btn-glitch">LAUNCH RACE</span>
+                    </button>
+                    <button class="menu-btn neon-btn pink" onclick="showScreen('garage-screen'); loadGarageData();">
+                        <span>NEON GARAGE</span>
+                    </button>
+                    <button class="menu-btn neon-btn purple" onclick="showScreen('leaderboard-screen'); loadLeaderboard();">
+                        <span>LEADERBOARD</span>
+                    </button>
+                    <button class="menu-btn neon-btn yellow" onclick="showScreen('settings-screen')">
+                        <span>SETTINGS</span>
+                    </button>
+                    <button class="menu-btn exit-btn neon-btn gray" onclick="logoutUser()">
+                        <span>SHUT DOWN</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- GARAGE SCREEN -->
+        <div id="garage-screen" class="screen">
+            <div class="screen-header">
+                <button class="back-btn" onclick="showScreen('menu-screen')">&lt; RETURN</button>
+                <h2 class="section-title neon-pink-glow">NEON GARAGE</h2>
+                <div class="credits-display">CREDITS: <span id="garage-coins" class="yellow-text">0 ¢</span></div>
+            </div>
+
+            <div class="garage-container">
+                <!-- Left: Car Grid Selector -->
+                <div class="car-selection-grid" id="car-grid">
+                    <!-- Dynamically populated via JS -->
+                </div>
+
+                <!-- Right: Detailed Car Stats & Upgrades -->
+                <div class="car-details-panel glass-panel" id="car-details-panel">
+                    <div id="details-empty" class="placeholder-text">SELECT A VEHICLE TO CUSTOMIZE</div>
+                    <div id="details-content" class="hidden">
+                        <h3 id="details-car-name" class="car-title">CAR NAME</h3>
+                        <div class="car-model-preview-box">
+                            <canvas id="garage-car-canvas" width="160" height="90"></canvas>
+                        </div>
+                        <p id="details-car-desc" class="car-desc">Car description goes here.</p>
+
+                        <!-- Upgrade Bars -->
+                        <div class="upgrade-list">
+                            <div class="upgrade-row" data-stat="speed">
+                                <div class="upgrade-label">
+                                    <span>TOP SPEED</span>
+                                    <span id="level-speed" class="stat-level">LVL 1</span>
+                                </div>
+                                <div class="upgrade-progress-container">
+                                    <div class="upgrade-bar"><div class="fill" id="bar-speed" style="width: 20%;"></div></div>
+                                    <button class="upgrade-btn" onclick="upgradeStat('speed')">
+                                        <span class="cost-val" id="cost-speed">50 ¢</span>
+                                        <span class="btn-text">UPGRADE</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="upgrade-row" data-stat="accel">
+                                <div class="upgrade-label">
+                                    <span>ACCELERATION</span>
+                                    <span id="level-accel" class="stat-level">LVL 1</span>
+                                </div>
+                                <div class="upgrade-progress-container">
+                                    <div class="upgrade-bar"><div class="fill" id="bar-accel" style="width: 20%;"></div></div>
+                                    <button class="upgrade-btn" onclick="upgradeStat('accel')">
+                                        <span class="cost-val" id="cost-accel">50 ¢</span>
+                                        <span class="btn-text">UPGRADE</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="upgrade-row" data-stat="handling">
+                                <div class="upgrade-label">
+                                    <span>STEER HANDLING</span>
+                                    <span id="level-handling" class="stat-level">LVL 1</span>
+                                </div>
+                                <div class="upgrade-progress-container">
+                                    <div class="upgrade-bar"><div class="fill" id="bar-handling" style="width: 20%;"></div></div>
+                                    <button class="upgrade-btn" onclick="upgradeStat('handling')">
+                                        <span class="cost-val" id="cost-handling">50 ¢</span>
+                                        <span class="btn-text">UPGRADE</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="upgrade-row" data-stat="nitro">
+                                <div class="upgrade-label">
+                                    <span>NITRO BOOST</span>
+                                    <span id="level-nitro" class="stat-level">LVL 1</span>
+                                </div>
+                                <div class="upgrade-progress-container">
+                                    <div class="upgrade-bar"><div class="fill" id="bar-nitro" style="width: 20%;"></div></div>
+                                    <button class="upgrade-btn" onclick="upgradeStat('nitro')">
+                                        <span class="cost-val" id="cost-nitro">50 ¢</span>
+                                        <span class="btn-text">UPGRADE</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Button (Buy / Select) -->
+                        <div class="garage-action-container">
+                            <button id="garage-action-btn" class="neon-btn pulse" onclick="handleGarageAction()">SELECT VEHICLE</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEADERBOARD SCREEN -->
+        <div id="leaderboard-screen" class="screen">
+            <div class="screen-header">
+                <button class="back-btn" onclick="showScreen('menu-screen')">&lt; RETURN</button>
+                <h2 class="section-title neon-cyan-glow">TOP DRIVERS</h2>
+            </div>
+            
+            <div class="glass-panel leaderboard-container">
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th>RANK</th>
+                            <th>PILOT</th>
+                            <th>VEHICLE</th>
+                            <th>SCORE</th>
+                            <th>DATE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-data">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SETTINGS SCREEN -->
+        <div id="settings-screen" class="screen">
+            <div class="screen-header">
+                <button class="back-btn" onclick="showScreen('menu-screen')">&lt; RETURN</button>
+                <h2 class="section-title neon-yellow-glow">SYSTEM SETTINGS</h2>
+            </div>
+
+            <div class="glass-panel settings-container">
+                <div class="setting-item">
+                    <label for="setting-bgm">SYNTHWAVE MUSIC (BGM)</label>
+                    <div class="slider-container">
+                        <input type="range" id="setting-bgm" min="0" max="100" value="50" oninput="updateAudioVolume('bgm', this.value)">
+                        <span id="bgm-vol-display" class="vol-num">50%</span>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <label for="setting-sfx">ENGINE & FX (SFX)</label>
+                    <div class="slider-container">
+                        <input type="range" id="setting-sfx" min="0" max="100" value="70" oninput="updateAudioVolume('sfx', this.value)">
+                        <span id="sfx-vol-display" class="vol-num">70%</span>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <label for="setting-particles">PARTICLE FX LEVEL</label>
+                    <div class="toggle-buttons">
+                        <button class="toggle-btn" id="btn-part-low" onclick="updateParticleLevel('low')">LOW</button>
+                        <button class="toggle-btn active" id="btn-part-high" onclick="updateParticleLevel('high')">HIGH</button>
+                    </div>
+                </div>
+
+                <div class="controls-guide glass-panel">
+                    <h3>ARCADE CONTROLS</h3>
+                    <div class="control-row">
+                        <span class="control-key">A / D</span> or <span class="control-key">&larr; / &rarr;</span>
+                        <span class="control-desc">STEER LEFT / RIGHT</span>
+                    </div>
+                    <div class="control-row">
+                        <span class="control-key">W</span> or <span class="control-key">&uarr;</span>
+                        <span class="control-desc">ACCELERATE ENGINE</span>
+                    </div>
+                    <div class="control-row">
+                        <span class="control-key">S</span> or <span class="control-key">&darr;</span>
+                        <span class="control-desc">BRAKE / REVERSE</span>
+                    </div>
+                    <div class="control-row">
+                        <span class="control-key">SPACEBAR</span>
+                        <span class="control-desc">TRIGGER NITRO BOOST</span>
+                    </div>
+                    <div class="control-row">
+                        <span class="control-key">ESC / P</span>
+                        <span class="control-desc">PAUSE GAMEPLAY</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAMEPLAY SCREEN -->
+        <div id="game-screen" class="screen no-padding">
+            <div class="game-hud">
+                <div class="hud-left">
+                    <div class="hud-item glow-pink">
+                        <span class="hud-label">SCORE</span>
+                        <span id="hud-score" class="hud-val">000000</span>
+                    </div>
+                    <div class="hud-item glow-yellow">
+                        <span class="hud-label">CREDITS</span>
+                        <span id="hud-coins" class="hud-val">0</span>
+                    </div>
+                </div>
+
+                <div class="hud-center">
+                    <div class="hud-item speed-meter glow-cyan">
+                        <span id="hud-speed" class="hud-val">000</span>
+                        <span class="speed-unit">MPH</span>
+                    </div>
+                    <div class="gear-indicator glow-purple" id="hud-gear">G1</div>
+                </div>
+
+                <div class="hud-right">
+                    <div class="hud-item nitro-meter glow-cyan">
+                        <span class="hud-label">NITRO</span>
+                        <div class="nitro-bar-hud">
+                            <div class="nitro-fill" id="hud-nitro-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="hud-item shield-indicator" id="hud-shield">
+                        <span class="hud-label">SHIELD</span>
+                        <span class="shield-status off">OFF</span>
+                    </div>
+                    <div class="hud-item lives-indicator glow-pink">
+                        <div class="lives-grid" id="hud-lives">
+                            <span class="heart active">&hearts;</span>
+                            <span class="heart active">&hearts;</span>
+                            <span class="heart active">&hearts;</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="canvas-container">
+                <canvas id="game-canvas" width="800" height="600"></canvas>
+            </div>
+
+            <!-- Pause Modal Overlay -->
+            <div id="pause-overlay" class="modal-overlay hidden">
+                <div class="glass-panel modal-content text-center">
+                    <h2 class="neon-yellow-glow title-large pulse">SYSTEM PAUSED</h2>
+                    <p class="subtitle">STEER ADJUSTMENTS UNDERWAY</p>
+                    <div class="modal-buttons">
+                        <button class="neon-btn cyan" onclick="resumeGameSession()">RESUME RACE</button>
+                        <button class="neon-btn pink" onclick="quitGameSession()">QUIT TO MENU</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="gameover-screen" class="screen">
+            <div class="brand-header">
+                <h1 class="neon-title red-neon" data-text="GAME OVER">GAME OVER</h1>
+                <h2 class="neon-subtitle text-blink">CONNECTION TERMINATED</h2>
+            </div>
+
+            <div class="gameover-container">
+                <div class="glass-panel results-card">
+                    <div class="result-row">
+                        <span class="label">FINAL DISTANCE SCORE:</span>
+                        <span id="go-score" class="value pink-text">0 PTS</span>
+                    </div>
+                    <div class="result-row" id="go-new-record-row" style="display: none;">
+                        <span class="value yellow-text glow-text text-center-full">★ NEW PERSONAL RECORD! ★</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="label">CREDITS ACQUIRED:</span>
+                        <span id="go-coins-earned" class="value yellow-text">+0 ¢</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="label">TOTAL CURRENT CREDITS:</span>
+                        <span id="go-coins-total" class="value yellow-text">0 ¢</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="label">VEHICLE USED:</span>
+                        <span id="go-car-used" class="value cyan-text">NEON CRUISER</span>
+                    </div>
+                </div>
+
+                <div class="menu-buttons">
+                    <button class="menu-btn neon-btn cyan pulse" onclick="startGameSession()">
+                        <span>RETRY RUN</span>
+                    </button>
+                    <button class="menu-btn neon-btn pink" onclick="showScreen('menu-screen')">
+                        <span>MAIN MENU</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inject JS libraries -->
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/audio.js"></script>
+    <script src="/static/js/game.js"></script>
+</body>
+</html>
